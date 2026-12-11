@@ -17,7 +17,11 @@ struct Canva{
             InitWindow(x * csz, y * csz, "Snake");
             SetTargetFPS(gc.fps);
         }
-    void draw(){
+
+    void draw_home(){
+
+    }
+    void draw_game(){
         int cnt = 0;
         for (int i = 0; i < x; i++){
             for (int j = 0; j < y; j++){
@@ -57,22 +61,48 @@ int get_KB_Input(){
 //UI
 struct Button{
     Rectangle rect;
-    std::string s = "";
+    const char* s;
+    int fontSize;
+    Color buttonColor,textColor;
+    bool hovered = false;
+    bool pressedHere = false;
 
-    int fontSize = 30;
+    Button(int x, int y, int width = 200, int height = 100,
+           Color buttonC = DARKGREEN, const char* s = "Default",
+           int fontSize = 30, Color textC = GRAY)
+        : rect{float(x), float(y), float(width), float(height)},
+          s(s), fontSize(fontSize), buttonColor(buttonC), textColor(textC) {}
 
-    Color normalColor,textColor;
+    bool update(Vector2 mousePoint, bool isPressed, bool isReleased) {
+        hovered = CheckCollisionPointRec(mousePoint, rect);
+        if (isPressed) pressedHere = hovered;
+
+        if (isReleased) {
+            bool clicked = pressedHere && hovered;
+            pressedHere = false;
+            return clicked;
+        }
+        return false;
+    }
+
+    void drawButton() const {
+        Color fill = pressedHere && hovered ? GREEN : buttonColor;
+        int textX = static_cast<int>(rect.x + (rect.width - MeasureText(s, fontSize)) / 2);
+        int textY = static_cast<int>(rect.y + (rect.height - fontSize) / 2);
+        DrawRectangleRounded(rect, 0.3f, 10, fill);
+        DrawText(s, textX, textY, fontSize, textColor);
+    }
 };
 
-// class Platform {
-//     public:
-//         void drawMenu();
-//         void drawSettings(const GameConfig& config);
-//         void drawGame(const GameState& game);
-//         void drawPause();
+class Platform {
+    public:
+        void drawMenu();
+        void drawSettings(const GameConfig& config);
+        void drawGame(const GameState& game);
+        void drawPause();
 
-//     private:
-//         Button startBtn;
-//         Button settingsBtn;
-//         Button exitBtn;
-// };
+    private:
+        Button startBtn;
+        Button settingsBtn;
+        Button exitBtn;
+};
