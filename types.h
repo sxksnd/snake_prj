@@ -5,6 +5,7 @@ struct Point{
     int y = 0;
 
     Point operator+(const Point& p) { return {x + p.x, y + p.y}; }
+    Point operator-(const Point& p) { return {x - p.x, y - p.y}; }
     bool operator==(const Point& p) { return x == p.x && y == p.y; }
     bool operator!=(const Point& p) { return x != p.x || y != p.y; }
 };

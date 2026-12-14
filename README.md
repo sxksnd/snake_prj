@@ -13,20 +13,16 @@ HOW TO USE THIS TEMPLATE:
 
 ## TODO:
 
+- major
+  - [ ] proper error handling (die conditions)
 - feat: 
-  - [X] die
-  - [X] map objects: food, wall, ... should be placed in dedicated layers
-  - [X] better tick mechnism: handle it cleaner than the current inverval-- approach, while allowing the boost effect to be implemented cleaner
-  - [ ] random placing and `GameState::snake_clear()`: check for colliison in the entire layer(bool)
+  - [ ] full GUI
+  - [ ] game state (init, start, paused, die, win)
+- fix
+  - [ ] in core.cpp GaneState::next(), the order of push_back(new_head), pop_back(), and checks cause several known bugs
 - clean up: 
   - [ ] organize the chaotic variable naming (x, y, w, h, row, col, ...)
-  - [ ] make modifying args eaiser
+  - [ ] make modifying args easier
+  - [ ] remove `#pragma once` and arrange the files
 - refactor
-  - [ ] decide where every class, struct, function should go **discussion required**
-- platform:
-  - [X] better input(input buffer)
-  - [ ] move functions about draw to here
-- check
-  - [X] valid snake body
-- major
-  - [ ] proper error handling
+- checks

@@ -2,12 +2,14 @@
 #include "raylib.h"
 #include "platform.cpp"
 #include "types.h"
+
+#include "ai.cpp"
     
 int main(){
-    GameConfig gc(20,20,30,120);
+    GameConfig gc(20,20,30,120); 
     GameState game(gc.mapx, gc.mapy);
 
-    float d_tps = 2.1f;
+    float d_tps = 120.0f;
     float tps = d_tps;
     float interval = 1.0f / tps;
     float timer = 0.0f;
@@ -18,26 +20,30 @@ int main(){
 
     while (!WindowShouldClose()) {
         timer += GetFrameTime();
-        int key = get_KB_Input();
-        switch(key){
-        case KEY_A:
-        case KEY_LEFT:
-            turn = Turn::left;
-            break;
-        case KEY_D:
-        case KEY_RIGHT:
-            turn = Turn::right;
-            break;
-        }
+        // int key = get_KB_Input();
+        // switch(key){
+        // case KEY_A:
+        // case KEY_LEFT:
+        //     turn = Turn::left;
+        //     break;
+        // case KEY_D:
+        // case KEY_RIGHT:
+        //     turn = Turn::right;
+        //     break;
+        // }        
+        // tps = IsKeyDown(KEY_SPACE) ? 10.0f : d_tps; 
 
-        tps = IsKeyDown(KEY_SPACE) ? 10.0f : d_tps;
         
         interval = 1.0f / tps;
         while (timer >= interval){
             timer -= interval;
-          
-            game.next(turn);
-            if (!game.good) goto end;
+            turn = next_move(game);
+            switch (game.next(turn)){
+                case (0): break;
+                case (BODY): std::cout << "\nhit self\n"; goto end; 
+                case (WALL): std::cout << "\nhit wall\n"; goto end;
+                case (-1): std::cout << "\nout of range\n"; goto end;
+            };
             turn = Turn::straight;
         }
         // if (test.update(GetMousePosition(), IsMouseButtonPressed(MOUSE_BUTTON_LEFT),

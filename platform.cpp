@@ -6,7 +6,7 @@
 struct Canva{
     GameState& gs;
     GameConfig& gc;
-    Color block_color[2] = {WHITE,GRAY};
+    Color block_color[2] = {BLACK,BLACK};
     int x, y, csz;
 
     Canva(GameState& gss, GameConfig& gcc):
@@ -35,12 +35,18 @@ struct Canva{
         int sz = csz - 6;
         for (int i = 0; i < gs.map_.width; i++){
             for (int j = 0; j < gs.map_.height; j++){
+                Color color;
+                switch (gs.map_.at(i, j)){
+                    case (0): continue;
+                    case (BODY): color = BLUE;     break; // body
+                    case (HEAD): color = GREEN;    break; // head
+                    case (TAIL): color = PURPLE;   break; // tail
+                    case (FOOD): color = RED;      break; // food 
+                    case (WALL): color = YELLOW;   break; // wall
+                }
                 int dx = i * csz + 3;
                 int dy = j * csz + 3;
-                if (gs.map_.at(0, i, j) == 1) {DrawRectangle(dx, dy, sz, sz, BLUE);   continue;}    // body
-                if (gs.map_.at(0, i, j) == 2) {DrawRectangle(dx, dy, sz, sz, GREEN);  continue;}    // head
-                if (gs.map_.at(1, i, j))      {DrawRectangle(dx, dy, sz, sz, RED);    continue;}    // food
-                if (gs.map_.at(2, i, j))      {DrawRectangle(dx, dy, sz, sz, YELLOW); continue;}    // wall
+                DrawRectangle(dx, dy, sz, sz, color);
             }
         }
     }
