@@ -16,7 +16,6 @@ Point to (Point p, Point tar, const std::vector<int>& grid, int w, int h){
     const int dx[] = {1, 0, -1, 0}, dy[] = {0, 1, 0, -1};
     int x, y;
     int pp = p.y * w + p.x;
-    int count = 0;
     q.push(p);
     while (!q.empty()){
         x = q.front().x;
@@ -47,6 +46,36 @@ Point to (Point p, Point tar, const std::vector<int>& grid, int w, int h){
     return {-1, -1};  
 }
 
+int get_space (Point p, const std::vector<int>& grid, int w, int h){
+    std::queue<Point> q;
+    std::vector<bool> seen(w * h, false);
+    const int dx[] = {1, 0, -1, 0}, dy[] = {0, 1, 0, -1};
+    int x = p.x;
+    int y = p.y;
+    int count = 0;
+    if (x < 0 || x >= w || y < 0 || y >= h) return 0;
+    if (grid[y * w + x] == BODY || grid[y * w + x] == HEAD || grid[y * w + x] == WALL) return 0;
+ 
+    q.push(p);
+    while (!q.empty()){
+        x = q.front().x;
+        y = q.front().y;
+        q.pop();
+        if (seen[y * w + x]) continue;
+        seen[y * w + x] = true;
+        count++;
+        for (int i = 0; i < 4; i++){
+            int xx = x + dx[i];
+            int yy = y + dy[i];
+            if (xx < 0 || xx >= w || yy < 0 || yy >= h) continue;
+            if (grid[yy * w + xx] == BODY || grid[yy * w + xx] == HEAD || grid[yy * w + xx] == WALL) continue;
+            q.push({xx, yy});
+        }
+    }
+    return count;  
+}
+
+
 Turn turn_to(GameState::Snake& snake, Point goal){
     for (int i = -1; i <= 1; i++){
         Turn t = static_cast<Turn>(i);
@@ -55,13 +84,17 @@ Turn turn_to(GameState::Snake& snake, Point goal){
     return Turn::straight;
 }
 
-bool safe(GameState& gs, int i){
-    Point p = gs.snake_.new_head(static_cast<Turn>(i), false);
-    if (gs.out_of_range(p)) return false;
-    if (gs.map_.at(p.x, p.y) != 0) return false;
-    return true;
+int get_max(int sz, int* tar){
+    int res = 0;
+    int i = 0; 
+    int next;
+    while (i < sz - 1){
+        next = i + 1;
+        if (tar[next] > tar[res]) res = next;
+        i++; 
+    }
+    return res;
 }
-
 Turn next_move(GameState& gs){
     const GameState::Map map = gs.map_;
     int w = gs.map_.width;
@@ -72,18 +105,20 @@ Turn next_move(GameState& gs){
     Point head = gs.snake_.body_.back();
     Point tail = gs.snake_.body_.front();
 
-    // reach food
+    // try to reach food
     Point goal = to(head, food, map.map, map.width, map.height);
     if ( goal != Point{-1, -1}) return turn_to(gs.snake_, goal);
+    
+    //fall back to reaching its own tail    
     std::cout <<"\nfallback\n";
-
-
-    //fall back to reaching its own tail
     goal = to(head, tail, map.map, map.width, map.height);
     if ( goal != Point{-1, -1}) return turn_to(gs.snake_, goal);
-    std::cout <<"\ni tried...\n";
 
-    for (int i = -1; i <= 1; i++) if (safe(gs, i)) return static_cast<Turn>(i);
-    std::cout <<"\nhow cruel...\n";
-    return Turn::straight;
+    //last resort: choose the largest space to go, live a bit longer and hope everything gets fine
+    std::cout <<"\nlast resort...\n";
+    int space[3] = {};
+    for (int i = -1; i <= 1; i++){
+        space[i + 1] = get_space(gs.snake_.new_head(static_cast<Turn>(i), false), map.map, map.width, map.height);
+    }
+    return static_cast<Turn>(get_max(3, space) - 1);
 }
