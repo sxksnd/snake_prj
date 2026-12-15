@@ -19,3 +19,12 @@ struct GameConfig{
 
     GameConfig(int mx, int my, int csz, int fpss):mapx(mx),mapy(my),cell_sz(csz),fps(fpss){};
 };
+
+enum class Action {
+    None,
+    Start,
+    Settings,
+    Exit,
+    Resume,
+    Back,
+};

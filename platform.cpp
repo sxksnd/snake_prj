@@ -1,52 +1,82 @@
 #pragma once
 #include "raylib.h"
-#include<string>
+#include <algorithm>
 #include "core.cpp"
 
-struct Canva{
+enum class Page{
+    Home,
+    Setting,
+    Game,
+    End,
+    Pause,
+    Scoreboard,
+    Count
+};
+
+struct Canva {
+    static constexpr int windowWidth = 960;
+    static constexpr int windowHeight = 720;
+    static constexpr int boardSize = 600;
+    static constexpr int maxCells = 40;
+
     GameState& gs;
-    GameConfig& gc;
-    Color block_color[2] = {BLACK,BLACK};
-    int x, y, csz;
+    Color block_color[2] = {BLACK, BLACK};
 
-    Canva(GameState& gss, GameConfig& gcc):
-        gs(gss), gc(gcc){
-            x = gc.mapx;
-            y = gc.mapy;
-            csz = gc.cell_sz;
-            InitWindow(x * csz, y * csz, "Snake");
-            SetTargetFPS(gc.fps);
-        }
-
-    void draw_home(){
-
+    Canva(GameState& game, const GameConfig& config) : gs(game) {
+        InitWindow(windowWidth, windowHeight, "Snake");
+        SetTargetFPS(config.fps);
     }
-    void draw_game(){
-        int cnt = 0;
-        for (int i = 0; i < x; i++){
-            for (int j = 0; j < y; j++){
-                int dx = i * csz;
-                int dy = j * csz;
-                DrawRectangle(dx,dy,csz, csz, block_color[cnt]);
-                cnt = (cnt + 1) % 2;
-            }
-            cnt = (cnt + 1) % 2;
+
+    bool validMapSize() const {
+        const auto& map = gs.map_;
+        return map.width > 0 && map.width <= maxCells &&
+               map.height > 0 && map.height <= maxCells;
+    }
+
+    void drawMapSizeError() const {
+        const char* message = TextFormat("Invalid map size. Maximum is %d x %d.", maxCells, maxCells);
+        constexpr int fontSize = 24;
+        int x = (windowWidth - MeasureText(message, fontSize)) / 2;
+        DrawText(message, x, (windowHeight - fontSize) / 2, fontSize, MAROON);
+    }
+
+    void draw_Count(){
+        DrawRectangle(0,0,windowWidth,windowHeight,Fade(GRAY,0.7f));
+        return;
+    }
+
+    void draw_game() {
+        ClearBackground(RAYWHITE);
+        if (!validMapSize()) {
+            drawMapSizeError();
+            return;
         }
-        int sz = csz - 6;
-        for (int i = 0; i < gs.map_.width; i++){
-            for (int j = 0; j < gs.map_.height; j++){
+
+        //用較長的一邊決定格子大小，讓長方形地圖也能保持正方形格子。
+        const int columns = gs.map_.width;
+        const int rows = gs.map_.height;
+        const int cellSize = boardSize / std::max(columns, rows);
+        const int left = (windowWidth - columns * cellSize) / 2;
+        const int top = (windowHeight - rows * cellSize) / 2;
+        const int inset = cellSize / 10;//留白等比例縮放
+        const int size = cellSize - 2 * inset;
+
+        for (int i = 0; i < columns; ++i) {
+            for (int j = 0; j < rows; ++j) {
+                const int dx = left + i * cellSize;
+                const int dy = top + j * cellSize;
+                DrawRectangle(dx, dy, cellSize, cellSize, block_color[(i + j) % 2]);
+
                 Color color;
-                switch (gs.map_.at(i, j)){
-                    case (0): continue;
-                    case (BODY): color = BLUE;     break; // body
-                    case (HEAD): color = GREEN;    break; // head
-                    case (TAIL): color = PURPLE;   break; // tail
-                    case (FOOD): color = RED;      break; // food 
-                    case (WALL): color = YELLOW;   break; // wall
+                switch (gs.map_.at(i, j)) {
+                    case BODY: color = BLUE;   break;
+                    case HEAD: color = GREEN;  break;
+                    case TAIL: color = PURPLE; break;
+                    case FOOD: color = RED;    break;
+                    case WALL: color = YELLOW; break;
+                    default: continue;
                 }
-                int dx = i * csz + 3;
-                int dy = j * csz + 3;
-                DrawRectangle(dx, dy, sz, sz, color);
+                DrawRectangle(dx + inset, dy + inset, size, size, color);
             }
         }
     }
@@ -60,6 +90,8 @@ int get_KB_Input(){
             last = key;
         }else if (key == KEY_D || key == KEY_RIGHT){
             last = key;
+        }else if(key == KEY_P){
+            last = key;
         }
     }
     return last;
@@ -67,17 +99,14 @@ int get_KB_Input(){
 //UI
 struct Button{
     Rectangle rect;
-    const char* s;
-    int fontSize;
-    Color buttonColor,textColor;
+    const char* s = "Default";
+    int fontSize = 30;
+    Color buttonColor = GREEN,textColor = GRAY,pressColor = DARKGREEN;
     bool hovered = false;
     bool pressedHere = false;
 
-    Button(int x, int y, int width = 200, int height = 100,
-           Color buttonC = DARKGREEN, const char* s = "Default",
-           int fontSize = 30, Color textC = GRAY)
-        : rect{float(x), float(y), float(width), float(height)},
-          s(s), fontSize(fontSize), buttonColor(buttonC), textColor(textC) {}
+    Button(int x, int y,const char* s = "Default")
+        : rect{float(x), float(y), 200, 50},s(s){}
 
     bool update(Vector2 mousePoint, bool isPressed, bool isReleased) {
         hovered = CheckCollisionPointRec(mousePoint, rect);
@@ -92,23 +121,78 @@ struct Button{
     }
 
     void drawButton() const {
-        Color fill = pressedHere && hovered ? GREEN : buttonColor;
+        Color isHoveredColor = RAYWHITE;
+        Color currentButtonColor = buttonColor;
+        float rounded = 0.3f;
+        float thickness = 2.0f;
+
         int textX = static_cast<int>(rect.x + (rect.width - MeasureText(s, fontSize)) / 2);
         int textY = static_cast<int>(rect.y + (rect.height - fontSize) / 2);
-        DrawRectangleRounded(rect, 0.3f, 10, fill);
+
+        if(!hovered){
+            isHoveredColor = RAYWHITE;
+            currentButtonColor = buttonColor;
+        }
+        if(hovered && !pressedHere){
+            isHoveredColor = BLACK;
+            currentButtonColor = buttonColor;
+        }
+        if(hovered && pressedHere){
+            isHoveredColor = BLACK;
+            currentButtonColor = pressColor;
+        }
+
+        DrawRectangleRounded(rect, rounded, 16, currentButtonColor);
+        DrawRectangleRoundedLinesEx(rect,rounded,16,thickness,isHoveredColor);
         DrawText(s, textX, textY, fontSize, textColor);
+        return;
     }
 };
 
 class Platform {
     public:
-        void drawMenu();
-        void drawSettings(const GameConfig& config);
-        void drawGame(const GameState& game);
-        void drawPause();
-
+        Button startBtn{0,0,"Start"};
+        Button settingsBtn{0,0,"Setting"};
+        Button exitBtn{0,0,"Quit"};
+        Action updateMenu(){
+            if (!cnv.validMapSize()) return Action::None;
+            Vector2 current_Point = GetMousePosition();
+            bool isPressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+            bool isReleased = IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+            Action cur_act = Action::None;
+            if(startBtn.update(current_Point,isPressed,isReleased)) cur_act = Action::Start;
+            if(settingsBtn.update(current_Point,isPressed,isReleased)) cur_act = Action::Settings;
+            if(exitBtn.update(current_Point,isPressed,isReleased)) cur_act = Action::Exit;
+            return cur_act;
+        }
+        Canva cnv;
+        Platform(GameState& gs, GameConfig& gc) : cnv(gs, gc) {
+            settingsBtn.rect.x = (Canva::windowWidth - settingsBtn.rect.width) / 2;
+            settingsBtn.rect.y = (Canva::windowHeight - settingsBtn.rect.height) / 2;
+            startBtn.rect.y = settingsBtn.rect.y - startBtn.rect.height - 10;
+            startBtn.rect.x = settingsBtn.rect.x;
+            exitBtn.rect.y = settingsBtn.rect.y + exitBtn.rect.height + 10;
+            exitBtn.rect.x = settingsBtn.rect.x;
+        }
+        void draw_home(){
+            ClearBackground(RAYWHITE);
+            if (!cnv.validMapSize()) {
+                cnv.drawMapSizeError();
+                return;
+            }
+            startBtn.drawButton();
+            settingsBtn.drawButton();
+            exitBtn.drawButton();
+            return;
+        }
+        void draw_game(){
+            cnv.draw_game();
+            return;
+        }
+        void draw_pause(){
+            cnv.draw_game();
+            cnv.draw_Count();
+            return;
+        }
     private:
-        Button startBtn;
-        Button settingsBtn;
-        Button exitBtn;
 };
